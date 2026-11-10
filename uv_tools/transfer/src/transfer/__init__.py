@@ -1,4 +1,5 @@
 import argparse
+import ipaddress
 import shlex
 import subprocess
 import os
@@ -8,15 +9,39 @@ PORT = "8022"
 USER = "hell"
 
 
+def clean_host(value):
+    """Return the first IPv4 address in value.
+
+    Windows/WSL can report one gateway per interface, which ssh rejects with
+    "hostname contains invalid characters" because the extra values are newlines.
+    """
+    for token in value.split():
+        try:
+            return str(ipaddress.IPv4Address(token))
+        except ValueError:
+            continue
+    raise SystemExit(f"uscp: no IPv4 address found in {value!r}; pass the IP explicitly")
+
+
 def get_gateway():
-    return subprocess.check_output(
-        [
-            "powershell",
-            "-Command",
-            "(Get-NetIPConfiguration | Where-Object {$_.IPv4DefaultGateway}).IPv4DefaultGateway.NextHop",
-        ],
-        text=True,
-    ).strip()
+    """Read the default gateway from Windows (WSL) or from the local routing table."""
+    script = (
+        "(Get-NetIPConfiguration | Where-Object {$_.IPv4DefaultGateway})"
+        ".IPv4DefaultGateway.NextHop"
+    )
+    for shell in ("powershell.exe", "powershell", "pwsh"):
+        try:
+            raw = subprocess.check_output(
+                [shell, "-NoProfile", "-Command", script],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+        except FileNotFoundError:
+            continue
+        if raw.strip():
+            return raw
+    return subprocess.check_output(["ip", "route", "show", "default"], text=True)
+
 
 EXCLUDE_DIRS = {
     ".venv",
@@ -155,7 +180,7 @@ def main():
     take.add_argument("ip", nargs="?", help="Optional remote IP (defaults to gateway)")
 
     args = parser.parse_args()
-    gateway = "192.168.29.134" if args.w else (args.ip or get_gateway())
+    gateway = "192.168.29.134" if args.w else clean_host(args.ip or get_gateway())
 
     if args.zoxide:
         args.there = resolve_zoxide(args.there, gateway)
