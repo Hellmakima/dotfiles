@@ -1,0 +1,18 @@
+#!/data/data/com.termux/files/usr/bin/python3
+
+from subprocess import run
+from datetime import date
+
+FILE = "/storage/emulated/0/Documents/files/note.md"
+today = date.today().strftime("%Y-%m-%d")
+
+run(["sed", "-i", f"6a\\[{today}]\\n\\n", FILE], check=False)
+
+uri = f"file://{FILE}"
+r = run(
+    ["am", "start", "-a", "android.intent.action.EDIT",
+     "-p", "com.lonelycatgames.Xplore", "-d", uri, "-t", "text/plain"],
+    capture_output=True, text=True,
+)
+if r.returncode != 0 or "Error" in (r.stdout + r.stderr):
+    run(["am", "start", "-a", "android.intent.action.VIEW", "-d", uri, "-t", "text/plain"])
