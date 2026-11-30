@@ -23,7 +23,7 @@ printf "    --passphrase 'sample' -d <input.gpg>${N}\n\n"
 
 printf "${Y}More:${N}\n"
 
-printf "${B}enc:${N} \$SIZE=\$(du -sb -- secret/* | awk '{s+=\$1} END {print s}')\n"
+printf "${B}enc:${N} \SIZE=\$(du -sb -- secret/* | awk '{s+=\$1} END {print s}')\n"
 printf "    ${N} tar -cf - -- secret/* | pv -s \"\$SIZE\" | gzip -9 | gpg ...\n"
 
 printf "${B}dcp:${N} gpg ... | tar -xzvf -\n"
