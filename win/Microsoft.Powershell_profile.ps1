@@ -44,22 +44,35 @@ function prompt {
     $homeRelative = $PWD.Path.Replace($HOME, '~')
 
     # Set green color for the path
-    Write-Host "$homeRelative" -NoNewline -ForegroundColor Blue
+    Write-Host "$homeRelative" -NoNewline -ForegroundColor Green
     Write-Host " $" -NoNewline
     return " "
 }
 
+function px {
+    & "C:\Users\3286994\AppData\Roaming\proxy_script_files\t.vbs"
+}
+
 # CMD where command alias
+
 function wh { (Get-Command $args[0]).Source }
 
-# Exit PowerShell on Ctrl+D
-Set-PSReadLineKeyHandler -Chord "Ctrl+d" -BriefDescription "Exit on Ctrl+D" -ScriptBlock {
-    [System.Environment]::Exit(0)
-}
-Set-Alias xx exit
+function xx { exit }
+function c { cls }
 
 # touch for new file
 Set-Alias touch New-Item
+
+function sh { shutdown /h }
+
+# give ip addrs
+function ip {
+    ipconfig | findstr /C:"IPv4" /C:"Default Gateway"
+}
+
+function hi {
+    echo "Hello🤗"
+}
 
 # make new dir and cd into it.
 function mk {
@@ -76,3 +89,55 @@ function mk {
     # cd into it
     Set-Location $path
 }
+
+
+function rm {
+    param(
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$Path
+    )
+
+    Add-Type -AssemblyName Microsoft.VisualBasic
+
+    foreach ($arg in $Path) {
+        Get-Item -LiteralPath $arg -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                if ($_.PSIsContainer) {
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(
+                        $_.FullName,
+                        'OnlyErrorDialogs',
+                        'SendToRecycleBin'
+                    )
+                }
+                else {
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(
+                        $_.FullName,
+                        'OnlyErrorDialogs',
+                        'SendToRecycleBin'
+                    )
+                }
+            }
+
+        Get-Item $arg -ErrorAction SilentlyContinue |
+            Where-Object FullName -ne $arg |
+            ForEach-Object {
+                if ($_.PSIsContainer) {
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(
+                        $_.FullName,
+                        'OnlyErrorDialogs',
+                        'SendToRecycleBin'
+                    )
+                }
+                else {
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(
+                        $_.FullName,
+                        'OnlyErrorDialogs',
+                        'SendToRecycleBin'
+                    )
+                }
+
+            }
+    }
+}
+
+cls

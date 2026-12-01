@@ -28,10 +28,12 @@ git
 hexedit
 lazygit
 manpages
+nasm
 neovim
 openjdk-xx
 openssh
 pv
+qemu-system-x86-64-headless
 rclone
 rust
 rust-analyzer
@@ -46,6 +48,7 @@ python-yt-dlp
 w3m
 wget
 which
+xorriso
 xxd
 yazi
 zbar # qr code
