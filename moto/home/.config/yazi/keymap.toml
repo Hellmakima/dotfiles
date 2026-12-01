@@ -48,3 +48,7 @@ on   = [ "c", "a", "7" ]
 run  = "plugin compress -phl 7z"
 desc = "archive 7z (pass+hdr+lvl)"
 
+[[mgr.prepend_keymap]]
+on   = [ "e" ]
+run  = "plugin toggle-ratio"
+desc = "toggles pane ratio"

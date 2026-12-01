@@ -9,4 +9,7 @@ run   = "git"
 group = "git"
 
 [manager]
-preview_ratio = 1.0
+# preview_ratio = 1.0
+
+# [mgr]
+# ratio = [0, 1, 4]
