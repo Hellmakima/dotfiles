@@ -6,11 +6,13 @@ G='\033[1;32m'  # Green
 Y='\033[1;33m'  # Yellow
 B='\033[1;34m'  # Blue
 C='\033[1;36m'  # Cyan
+P='\033[38;5;129m'  # Purple
+P='\033[1;35m'  # Pink
 N='\033[0m'     # Reset
 
 printf "${C}Encrypt:${N}\n"
-printf "${G}gpg --batch --yes --pinentry-mode loopback \\\\\n"
-printf "    --passphrase 'sample' \\\\\n"
+printf "${G}gpg ${N}--batch --yes --pinentry-mode loopback \\\\\n"
+printf "    --passphrase ${Y}'sample'${N} \\\\\n"
 printf "    --symmetric --cipher-algo AES256 \\\\\n"
 printf "    --set-filename '' \\\\\n"
 printf "    --no-emit-version --no-comments \\\\\n"
@@ -18,13 +20,11 @@ printf "    <input> \\\\\n"
 printf "    -o <out.gpg>${N}\n\n"
 
 printf "${C}Decrypt:${N}\n"
-printf "${G}gpg --batch --pinentry-mode loopback \\\\\n"
-printf "    --passphrase 'sample' -d <input.gpg>${N}\n\n"
+printf "${G}gpg ${N}--batch --pinentry-mode loopback \\\\\n"
+printf "    --passphrase ${Y}'sample'${N} -d <input.gpg>${N}\n\n"
 
-printf "${Y}More:${N}\n"
+printf "${B}enc:${N}\nSIZE=${P}\$(${G}du${N} -sb -- secret/* | ${G}awk${N} '{s+=\$1} END {print s}'${P})${N}\n"
+printf "${G}tar${N} -cf - -- secret/* | ${G}pv${N} -s \"\$SIZE\" | ${G}gzip${N} -9 | ${G}gpg${N} ...\n"
 
-printf "${B}enc:${N} \SIZE=\$(du -sb -- secret/* | awk '{s+=\$1} END {print s}')\n"
-printf "    ${N} tar -cf - -- secret/* | pv -s \"\$SIZE\" | gzip -9 | gpg ...\n"
-
-printf "${B}dcp:${N} gpg ... | tar -xzvf -\n"
+printf "\n${B}dcp:${G}\ngpg${N} ... | ${G}tar${N} -xzvf - -C output ${P}or${N} -xvf -\n"
 
