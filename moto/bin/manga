@@ -23,10 +23,18 @@ def ioctl_size():
     sz = shutil.get_terminal_size((80, 24))
     return sz.columns, sz.lines, 0, 0
 
+def sane_pixels(cols, rows, xpixel, ypixel):
+    if xpixel <= 0 or ypixel <= 0 or cols <= 0 or rows <= 0:
+        return False
+    cw = xpixel / cols
+    ch = ypixel / rows
+    # Reject obviously bogus values (seen: 4x12 over ssh/tmux).
+    return cw >= 6 and ch >= 10
+
 cols, rows, xpixel, ypixel = ioctl_size()
 
-# Try CSI 14t (window pixel size) if ioctl gave no pixels.
-if (xpixel <= 0 or ypixel <= 0) and sys.stdin.isatty():
+# Try CSI 14t (window pixel size) if ioctl pixels are missing or bogus.
+if not sane_pixels(cols, rows, xpixel, ypixel) and sys.stdin.isatty():
     try:
         fd = os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY)
         old = termios.tcgetattr(fd)
@@ -47,9 +55,15 @@ if (xpixel <= 0 or ypixel <= 0) and sys.stdin.isatty():
             os.close(fd)
         m = re.search(rb"\x1b\[4;(\d+);(\d+)t", buf)
         if m:
-            ypixel, xpixel = int(m.group(1)), int(m.group(2))
+            py, px = int(m.group(1)), int(m.group(2))
+            if sane_pixels(cols, rows, px, py):
+                xpixel, ypixel = px, py
     except Exception:
         pass
+
+# If still bogus, discard pixel info so fallback/env is used.
+if not sane_pixels(cols, rows, xpixel, ypixel):
+    xpixel, ypixel = 0, 0
 
 print(cols, rows, xpixel, ypixel)
 '
@@ -65,7 +79,7 @@ while true; do
     sw=$(( xpixel / 10 ))
     sh=$(( ypixel / 20 ))
   else
-    # No pixel info. Allow manual override (real cell size in pixels).
+    # No reliable pixel info. Allow manual override (real cell size in pixels).
     cell_w=${MANGA_CELL_W:-10}
     cell_h=${MANGA_CELL_H:-20}
     sw=$(( cols * cell_w / 10 ))
