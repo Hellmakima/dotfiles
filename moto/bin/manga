@@ -87,7 +87,7 @@ while true; do
   fi
 
   # Margin to avoid scroll/overflow.
-  margin=${MANGA_MARGIN:-2}
+  margin=${MANGA_MARGIN:-3}
   (( sh > margin + 1 )) && sh=$(( sh - margin ))
 
   if [[ -n "${MANGA_DEBUG:-}" ]]; then
