@@ -301,11 +301,11 @@ document.addEventListener('keydown', (e) => {
       if(e.key === 'End'){ e.preventDefault(); openImage(images.length-1); return; }
     }
     if(audioIndex >= 0){
+      if(e.key === ' '){ e.preventDefault(); if(vaud.paused) vaud.play().catch(()=>{}); else vaud.pause(); return; }
       if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); audioNext(); return; }
       if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); audioPrev(); return; }
       if(e.key === 'Home'){ e.preventDefault(); openAudio(0); return; }
       if(e.key === 'End'){ e.preventDefault(); openAudio(audios.length-1); return; }
-      // leave Space to default audio controls (play/pause)
     }
     return;
   }
