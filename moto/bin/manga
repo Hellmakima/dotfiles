@@ -80,14 +80,15 @@ while true; do
     sh=$(( ypixel / 20 ))
   else
     # No reliable pixel info. Allow manual override (real cell size in pixels).
-    cell_w=${MANGA_CELL_W:-10}
-    cell_h=${MANGA_CELL_H:-20}
+    cell_w=${MANGA_CELL_W:-20}
+    cell_h=${MANGA_CELL_H:-40}
     sw=$(( cols * cell_w / 10 ))
     sh=$(( rows * cell_h / 20 ))
   fi
 
-  # Small margin to avoid scroll.
-  (( sh > 2 )) && sh=$(( sh - 1 ))
+  # Margin to avoid scroll/overflow.
+  margin=${MANGA_MARGIN:-2}
+  (( sh > margin + 1 )) && sh=$(( sh - margin ))
 
   if [[ -n "${MANGA_DEBUG:-}" ]]; then
     printf 'cols=%s rows=%s xpix=%s ypix=%s sw=%s sh=%s\n' \
