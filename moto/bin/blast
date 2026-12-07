@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/python3
 import json
-import os
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 from aiohttp import web
 
 ROOT = Path('.').resolve()
 IMAGE = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif', '.bmp', '.svg', '.jxl'}
-VIDEO = {'.mp4', '.webm', '.mkv', '.mov', '.m4v', '.ogg', '.ogv'}
+VIDEO = {'.mp4', '.webm', '.mkv', '.mov', '.m4v', '.ogv'}
+AUDIO = {'.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.oga'}
 
 
 def safe_path(rel):
@@ -23,6 +23,8 @@ def kind(name):
     ext = Path(name).suffix.lower()
     if ext in IMAGE:
         return 'image'
+    if ext in AUDIO:
+        return 'audio'
     if ext in VIDEO:
         return 'video'
     return 'file'
@@ -50,6 +52,11 @@ HTML = r"""<!doctype html>
   #vwrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   #vimg,#vvid{max-width:100vw;max-height:100vh;width:100vw;height:100vh;object-fit:contain;display:none;background:#000}
   #vvid{width:100vw;height:100vh}
+  #vaud{display:none;width:min(720px,92vw)}
+  #abtns{display:none;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+  #abtns button{background:#222;color:#ddd;border:1px solid #444;padding:8px 12px;font:13px monospace;cursor:pointer}
+  #abtns button.active{border-color:#9cf;color:#9cf}
+  #audiowrap{display:none;flex-direction:column;align-items:center;gap:10px;padding:20px}
   #vbar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px;color:#ccc;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:12px;display:flex;gap:10px;align-items:end}
   #vname{flex:1;word-break:break-word}
   #vcount{color:#aaa;flex:0 0 auto}
@@ -57,13 +64,23 @@ HTML = r"""<!doctype html>
   #hint{color:#777;font-size:12px;padding:0 12px 10px}
 </style>
 <div class="top"><div class="path" id="path"></div></div>
-<div id="hint">arrows: prev/next image. enter opens. backspace/up goes up.</div>
+<div id="hint">arrows: prev/next. backspace: up. enter/click opens.</div>
 <div class="list" id="list"></div>
 <div id="viewer">
   <div id="close" onclick="closeViewer()">x</div>
   <div id="vwrap">
     <img id="vimg" alt="">
     <video id="vvid" controls playsinline></video>
+    <div id="audiowrap">
+      <div id="aname" style="color:#ddd;font-size:14px;word-break:break-word;text-align:center"></div>
+      <audio id="vaud" controls></audio>
+      <div id="abtns">
+        <button onclick="audioPrev()">Prev</button>
+        <button onclick="audioNext()">Next</button>
+        <button id="loop1btn" onclick="setLoop('one')">Loop 1</button>
+        <button id="loopallbtn" onclick="setLoop('all')">Loop all</button>
+      </div>
+    </div>
   </div>
   <div id="vbar"><div id="vname"></div><div id="vcount"></div></div>
 </div>
@@ -73,12 +90,21 @@ const pathEl = document.getElementById('path');
 const viewer = document.getElementById('viewer');
 const vimg = document.getElementById('vimg');
 const vvid = document.getElementById('vvid');
+const vaud = document.getElementById('vaud');
+const audiowrap = document.getElementById('audiowrap');
+const aname = document.getElementById('aname');
+const abtns = document.getElementById('abtns');
+const loop1btn = document.getElementById('loop1btn');
+const loopallbtn = document.getElementById('loopallbtn');
 const vname = document.getElementById('vname');
 const vcount = document.getElementById('vcount');
 let curPath = '';
 let items = [];
 let images = [];
+let audios = [];
 let viewIndex = -1;
+let audioIndex = -1;
+let loopMode = 'off'; // off | one | all
 
 function enc(s){ return encodeURIComponent(s).replace(/%2F/g,'/'); }
 function fileUrl(p){ return '/files/' + p.split('/').map(encodeURIComponent).join('/'); }
@@ -92,6 +118,7 @@ async function load(path){
   const data = await res.json();
   items = data.items || [];
   images = items.filter(x => x.kind === 'image');
+  audios = items.filter(x => x.kind === 'audio');
   renderPath();
   renderList();
   history.replaceState(null,'','#p=' + encodeURIComponent(curPath));
@@ -129,6 +156,7 @@ function icon(kind){
   if(kind==='dir') return '[D]';
   if(kind==='image') return '[I]';
   if(kind==='video') return '[V]';
+  if(kind==='audio') return '[A]';
   return '[F]';
 }
 
@@ -148,6 +176,9 @@ function rowEl(it, isUp){
     if(it.kind === 'video'){
       e.preventDefault(); openVideoByName(it.name); return;
     }
+    if(it.kind === 'audio'){
+      e.preventDefault(); openAudioByName(it.name); return;
+    }
     // other files: default link goes to /files/... which downloads
     row.setAttribute('download', it.name);
   };
@@ -158,16 +189,31 @@ function openImageByName(name){
   const idx = images.findIndex(x => x.name === name);
   if(idx >= 0) openImage(idx);
 }
+function hideAllMedia(){
+  vimg.style.display = 'none';
+  vimg.removeAttribute('src');
+  vvid.pause();
+  vvid.style.display = 'none';
+  vvid.removeAttribute('src');
+  vvid.load();
+  vaud.pause();
+  vaud.style.display = 'none';
+  vaud.removeAttribute('src');
+  vaud.load();
+  audiowrap.style.display = 'none';
+  abtns.style.display = 'none';
+}
+
 function openVideoByName(name){
   const p = joinPath(curPath, name);
-  vimg.style.display = 'none';
+  hideAllMedia();
   vvid.style.display = 'block';
   vvid.src = fileUrl(p);
   vvid.play().catch(()=>{});
   vname.textContent = name;
-  const idx = items.filter(x=>x.kind==='video').findIndex(x=>x.name===name);
   vcount.textContent = 'video';
   viewIndex = -1;
+  audioIndex = -1;
   viewer.classList.add('show');
 }
 
@@ -176,14 +222,12 @@ function openImage(idx){
   viewIndex = Math.max(0, Math.min(images.length-1, idx));
   const it = images[viewIndex];
   const p = joinPath(curPath, it.name);
-  vvid.pause();
-  vvid.style.display = 'none';
-  vvid.removeAttribute('src');
-  vvid.load();
+  hideAllMedia();
   vimg.style.display = 'block';
   vimg.src = fileUrl(p);
   vname.textContent = it.name;
   vcount.textContent = (viewIndex+1) + '/' + images.length;
+  audioIndex = -1;
   viewer.classList.add('show');
   // preload
   if(viewIndex+1 < images.length){
@@ -191,22 +235,78 @@ function openImage(idx){
   }
 }
 
+function openAudioByName(name){
+  const idx = audios.findIndex(x => x.name === name);
+  if(idx >= 0) openAudio(idx);
+}
+
+function setLoop(mode){
+  loopMode = (loopMode === mode) ? 'off' : mode;
+  vaud.loop = (loopMode === 'one');
+  loop1btn.classList.toggle('active', loopMode === 'one');
+  loopallbtn.classList.toggle('active', loopMode === 'all');
+}
+
+function openAudio(idx){
+  if(!audios.length) return;
+  audioIndex = Math.max(0, Math.min(audios.length-1, idx));
+  const it = audios[audioIndex];
+  const p = joinPath(curPath, it.name);
+  hideAllMedia();
+  audiowrap.style.display = 'flex';
+  vaud.style.display = 'block';
+  abtns.style.display = 'flex';
+  vaud.src = fileUrl(p);
+  vaud.loop = (loopMode === 'one');
+  vaud.play().catch(()=>{});
+  aname.textContent = it.name;
+  vname.textContent = it.name;
+  vcount.textContent = (audioIndex+1) + '/' + audios.length;
+  viewIndex = -1;
+  viewer.classList.add('show');
+}
+
+function audioNext(){
+  if(!audios.length) return;
+  if(audioIndex + 1 < audios.length) openAudio(audioIndex + 1);
+  else if(loopMode === 'all') openAudio(0);
+}
+function audioPrev(){
+  if(!audios.length) return;
+  if(audioIndex - 1 >= 0) openAudio(audioIndex - 1);
+  else if(loopMode === 'all') openAudio(audios.length - 1);
+}
+
+vaud.addEventListener('ended', () => {
+  if(loopMode === 'one') return; // audio.loop handles it
+  if(audioIndex + 1 < audios.length) openAudio(audioIndex + 1);
+  else if(loopMode === 'all') openAudio(0);
+});
+
 function closeViewer(){
   viewer.classList.remove('show');
-  vimg.removeAttribute('src');
-  vvid.pause();
-  vvid.removeAttribute('src');
-  vvid.load();
+  hideAllMedia();
   viewIndex = -1;
+  audioIndex = -1;
 }
 
 document.addEventListener('keydown', (e) => {
   if(viewer.classList.contains('show')){
-    if(e.key === 'Escape' || e.key === 'Backspace'){ e.preventDefault(); closeViewer(); return; }
-    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); if(viewIndex>=0) openImage(viewIndex+1); return; }
-    if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); if(viewIndex>=0) openImage(viewIndex-1); return; }
-    if(e.key === 'Home'){ e.preventDefault(); if(viewIndex>=0) openImage(0); return; }
-    if(e.key === 'End'){ e.preventDefault(); if(viewIndex>=0) openImage(images.length-1); return; }
+    if(e.key === 'Escape'){ e.preventDefault(); closeViewer(); return; }
+    if(e.key === 'Backspace'){ e.preventDefault(); closeViewer(); return; }
+    if(viewIndex >= 0){
+      if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); openImage(viewIndex+1); return; }
+      if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); openImage(viewIndex-1); return; }
+      if(e.key === 'Home'){ e.preventDefault(); openImage(0); return; }
+      if(e.key === 'End'){ e.preventDefault(); openImage(images.length-1); return; }
+    }
+    if(audioIndex >= 0){
+      if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); audioNext(); return; }
+      if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); audioPrev(); return; }
+      if(e.key === 'Home'){ e.preventDefault(); openAudio(0); return; }
+      if(e.key === 'End'){ e.preventDefault(); openAudio(audios.length-1); return; }
+      // leave Space to default audio controls (play/pause)
+    }
     return;
   }
   if(e.key === 'Backspace'){
@@ -252,7 +352,8 @@ async def serve_file(req):
         raise web.HTTPNotFound()
     headers = {}
     if kind(p.name) == 'file':
-        headers['Content-Disposition'] = f'attachment; filename="{p.name}"'
+        fname = quote(p.name, safe='')
+        headers['Content-Disposition'] = f"attachment; filename*=UTF-8''{fname}"
     return web.FileResponse(p, headers=headers)
 
 
@@ -262,4 +363,10 @@ app.router.add_get('/api/list', api_list)
 app.router.add_get('/files/{path:.*}', serve_file)
 
 if __name__ == '__main__':
-    web.run_app(app, host='0.0.0.0', port=8000)
+    try:
+        web.run_app(app, host='0.0.0.0', port=8000)
+    except OSError as e:
+        if e.errno == 98:
+            print('blast: port 8000 already in use')
+            raise SystemExit(1)
+        raise

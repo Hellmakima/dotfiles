@@ -38,6 +38,7 @@ qemu-system-x86-64-headless
 rclone
 rust
 rust-analyzer
+sd
 stow
 teeldeer
 tmux
