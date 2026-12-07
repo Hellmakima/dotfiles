@@ -8,19 +8,50 @@ mapfile -t pages < <(find "$dir" -type f -not -path '*/.*' | sort -V)
 
 term_size() {
   python3 -c '
-import fcntl, struct, termios, sys, shutil
-for fd in (0, 1, 2):
+import fcntl, struct, termios, sys, shutil, os, select, re
+
+def ioctl_size():
+    for fd in (0, 1, 2):
+        try:
+            rows, cols, xpixel, ypixel = struct.unpack(
+                "HHHH", fcntl.ioctl(fd, termios.TIOCGWINSZ, struct.pack("HHHH", 0, 0, 0, 0))
+            )
+            if cols > 0 and rows > 0:
+                return cols, rows, xpixel, ypixel
+        except OSError:
+            pass
+    sz = shutil.get_terminal_size((80, 24))
+    return sz.columns, sz.lines, 0, 0
+
+cols, rows, xpixel, ypixel = ioctl_size()
+
+# Try CSI 14t (window pixel size) if ioctl gave no pixels.
+if (xpixel <= 0 or ypixel <= 0) and sys.stdin.isatty():
     try:
-        rows, cols, xpixel, ypixel = struct.unpack(
-            "HHHH", fcntl.ioctl(fd, termios.TIOCGWINSZ, struct.pack("HHHH", 0, 0, 0, 0))
-        )
-        if cols > 0 and rows > 0:
-            print(cols, rows, xpixel, ypixel)
-            raise SystemExit
-    except OSError:
+        fd = os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY)
+        old = termios.tcgetattr(fd)
+        try:
+            import tty as ttymod
+            ttymod.setraw(fd)
+            os.write(fd, b"\x1b[14t")
+            buf = b""
+            while True:
+                r, _, _ = select.select([fd], [], [], 0.15)
+                if not r:
+                    break
+                buf += os.read(fd, 256)
+                if b"t" in buf:
+                    break
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+            os.close(fd)
+        m = re.search(rb"\x1b\[4;(\d+);(\d+)t", buf)
+        if m:
+            ypixel, xpixel = int(m.group(1)), int(m.group(2))
+    except Exception:
         pass
-sz = shutil.get_terminal_size((80, 24))
-print(sz.columns, sz.lines, 0, 0)
+
+print(cols, rows, xpixel, ypixel)
 '
 }
 
@@ -30,11 +61,11 @@ while true; do
 
   # chafa sixels use a fixed 10x20 px-per-cell grid.
   # Map the real terminal pixel area into that grid so aspect stays correct.
-  if (( xpixel > 0 && ypixel > 0 )); then
+  if (( xpixel > 0 && ypixel > 0 && cols > 0 && rows > 0 )); then
     sw=$(( xpixel / 10 ))
     sh=$(( ypixel / 20 ))
   else
-    # No pixel info (common over ssh/tmux). Allow manual override.
+    # No pixel info. Allow manual override (real cell size in pixels).
     cell_w=${MANGA_CELL_W:-10}
     cell_h=${MANGA_CELL_H:-20}
     sw=$(( cols * cell_w / 10 ))
@@ -43,6 +74,12 @@ while true; do
 
   # Small margin to avoid scroll.
   (( sh > 2 )) && sh=$(( sh - 1 ))
+
+  if [[ -n "${MANGA_DEBUG:-}" ]]; then
+    printf 'cols=%s rows=%s xpix=%s ypix=%s sw=%s sh=%s\n' \
+      "$cols" "$rows" "$xpixel" "$ypixel" "$sw" "$sh" >&2
+    sleep 1
+  fi
 
   chafa \
     --format sixels \
