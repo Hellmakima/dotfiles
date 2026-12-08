@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/python3
-import subprocess
-subprocess.run(["ip"])
-
+import argparse
 import json
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
@@ -12,6 +11,17 @@ ROOT = Path('.').resolve()
 IMAGE = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif', '.bmp', '.svg', '.jxl'}
 VIDEO = {'.mp4', '.webm', '.mkv', '.mov', '.m4v', '.ogv'}
 AUDIO = {'.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.oga'}
+
+
+def lan_ip():
+    try:
+        out = subprocess.run(['ip'], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return '127.0.0.1'
+    for line in out.splitlines():
+        if line.startswith('lan: '):
+            return line[5:].strip()
+    return '127.0.0.1'
 
 
 def safe_path(rel):
@@ -73,7 +83,7 @@ HTML = r"""<!doctype html>
   <div id="close" onclick="closeViewer()">x</div>
   <div id="vwrap">
     <img id="vimg" alt="">
-    <video id="vvid" controls playsinline></video>
+    <video id="vvid" controls playsinline tabindex="0"></video>
     <div id="audiowrap">
       <div id="aname" style="color:#ddd;font-size:14px;word-break:break-word;text-align:center"></div>
       <audio id="vaud" controls></audio>
@@ -213,6 +223,7 @@ function openVideoByName(name){
   vvid.style.display = 'block';
   vvid.src = fileUrl(p);
   vvid.play().catch(()=>{});
+  vvid.focus();
   vname.textContent = name;
   vcount.textContent = 'video';
   viewIndex = -1;
@@ -315,7 +326,7 @@ function closeViewer(){
 
 document.addEventListener('keydown', (e) => {
   if(viewer.classList.contains('show')){
-    if(e.key === 'Escape'){ e.preventDefault(); closeViewer(); return; }
+    if(e.key === 'Escape' || e.key === 'q' || e.key === 'Q'){ e.preventDefault(); closeViewer(); return; }
     if(e.key === 'Backspace'){ e.preventDefault(); closeViewer(); return; }
     if(viewIndex >= 0){
       if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || e.key === 'l' || e.key === 'L'){ e.preventDefault(); openImage(viewIndex+1); return; }
@@ -392,10 +403,22 @@ app.router.add_get('/api/list', api_list)
 app.router.add_get('/files/{path:.*}', serve_file)
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='blast file browser')
+    parser.add_argument('-p', '--port', type=int, default=8000, help='port (default: 8000)')
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error('port must be between 1 and 65535')
+    print(f'{lan_ip()}:{args.port}', flush=True)
     try:
-        web.run_app(app, host='0.0.0.0', port=8000)
+        web.run_app(
+            app,
+            host='0.0.0.0',
+            port=args.port,
+            print=None,
+            access_log=None,
+        )
     except OSError as e:
         if e.errno == 98:
-            print('blast: port 8000 already in use')
+            print(f'blast: port {args.port} already in use')
             raise SystemExit(1)
         raise
