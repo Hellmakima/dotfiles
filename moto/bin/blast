@@ -1,4 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/python3
+import subprocess
+subprocess.run(["ip"])
+
 import json
 from pathlib import Path
 from urllib.parse import quote
@@ -64,7 +67,7 @@ HTML = r"""<!doctype html>
   #hint{color:#777;font-size:12px;padding:0 12px 10px}
 </style>
 <div class="top"><div class="path" id="path"></div></div>
-<div id="hint">arrows: prev/next. backspace: up. enter/click opens.</div>
+<div id="hint">H/L or arrows: prev/next. audio: h/l seek, j/k vol, m mute. backspace: up.</div>
 <div class="list" id="list"></div>
 <div id="viewer">
   <div id="close" onclick="closeViewer()">x</div>
@@ -277,6 +280,26 @@ function audioPrev(){
   else if(loopMode === 'all') openAudio(audios.length - 1);
 }
 
+function audioPrevOrRestart(){
+  if(!audios.length) return;
+  if(vaud.currentTime >= 5){
+    vaud.currentTime = 0;
+    vaud.play().catch(()=>{});
+    return;
+  }
+  audioPrev();
+}
+
+function seekAudio(delta){
+  if(!isFinite(vaud.duration)) return;
+  vaud.currentTime = Math.max(0, Math.min(vaud.duration, vaud.currentTime + delta));
+}
+
+function setVolume(delta){
+  vaud.volume = Math.max(0, Math.min(1, vaud.volume + delta));
+  if(delta > 0) vaud.muted = false;
+}
+
 vaud.addEventListener('ended', () => {
   if(loopMode === 'one') return; // audio.loop handles it
   if(audioIndex + 1 < audios.length) openAudio(audioIndex + 1);
@@ -295,13 +318,19 @@ document.addEventListener('keydown', (e) => {
     if(e.key === 'Escape'){ e.preventDefault(); closeViewer(); return; }
     if(e.key === 'Backspace'){ e.preventDefault(); closeViewer(); return; }
     if(viewIndex >= 0){
-      if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); openImage(viewIndex+1); return; }
-      if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); openImage(viewIndex-1); return; }
+      if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || e.key === 'l' || e.key === 'L'){ e.preventDefault(); openImage(viewIndex+1); return; }
+      if(e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'h' || e.key === 'H'){ e.preventDefault(); openImage(viewIndex-1); return; }
       if(e.key === 'Home'){ e.preventDefault(); openImage(0); return; }
       if(e.key === 'End'){ e.preventDefault(); openImage(images.length-1); return; }
     }
     if(audioIndex >= 0){
       if(e.key === ' '){ e.preventDefault(); if(vaud.paused) vaud.play().catch(()=>{}); else vaud.pause(); return; }
+      if(e.key === 'm' || e.key === 'M'){ e.preventDefault(); vaud.muted = !vaud.muted; return; }
+      if(e.key === 'h'){ e.preventDefault(); seekAudio(-5); return; }
+      if(e.key === 'l'){ e.preventDefault(); seekAudio(5); return; }
+      if(e.key === 'j'){ e.preventDefault(); setVolume(-0.1); return; }
+      if(e.key === 'k'){ e.preventDefault(); setVolume(0.1); return; }
+      if(e.key === 'H' || e.key === 'L'){ e.preventDefault(); if(e.repeat) return; if(e.key === 'H') audioPrevOrRestart(); else audioNext(); return; }
       if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); audioNext(); return; }
       if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); audioPrev(); return; }
       if(e.key === 'Home'){ e.preventDefault(); openAudio(0); return; }

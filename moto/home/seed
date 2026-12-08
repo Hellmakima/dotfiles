@@ -26,6 +26,7 @@ fzf
 gh
 git
 hexedit
+htop
 lazygit
 manpages
 matplotlib
@@ -105,6 +106,7 @@ set up
 [opencode](https://github.com/Hope2333/opencode-termux/releases) <- Get the 2 .deb files
   example the [normal](https://github.com/Hope2333/opencode-termux/releases/download/Push260928/opencode_2.0.18_aarch64.deb] and the [wrapper](https://github.com/Hope2333/opencode-termux/releases/download/Push260928/opencode-wrapper-2.0.18-3-aarch64.pkg.tar.xz)
 [termai](https://github.com/estiaksoyeb/termai)
+copy_to_clip APK: https://github.com/Hellmakima/copy_to_clip/releases/latest
 ```sh
      sed -i 's/gemini-2\.5-flash/gemini-3.1-flash-lite/g; s/
      gemini-2\.5-pro/gemini-3.1-pro-preview/g' "$PREFIX/lib/python3.14/
