@@ -1,9 +1,52 @@
 #!/data/data/com.termux/files/usr/bin/python3
 
+import sys
 from os import system
+from subprocess import run
 from datetime import date
 
 FILE = "/storage/emulated/0/Documents/files/note.md"
-today = date.today().strftime("%Y-%m-%d")
-# vim -c "set nu! rnu!"
-system(f'vim +6 -c "normal! i\n[{today}]\n" -c "normal! k" {FILE}')
+URI = f"file://{FILE}"
+TODAY = date.today().strftime("%Y-%m-%d")
+
+
+def insert_date():
+    run(["sed", "-i", f"6a\\[{TODAY}]\\n\\n", FILE], check=False)
+
+
+def open_editor(pkg, activity=None):
+    cmd = ["am", "start", "-a", "android.intent.action.EDIT",
+           "-d", URI, "-t", "text/plain"]
+    if activity:
+        cmd += ["-n", f"{pkg}/{activity}"]
+    else:
+        cmd += ["-p", pkg]
+    r = run(cmd, capture_output=True, text=True)
+    if r.returncode != 0 or "Error" in (r.stdout + r.stderr):
+        run(["am", "start", "-a", "android.intent.action.VIEW",
+             "-d", URI, "-t", "text/plain"])
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+
+    if mode == "":
+        insert_date()
+        open_editor("x.vladgba.files")
+    elif mode == "x":
+        insert_date()
+        open_editor("com.lonelycatgames.Xplore")
+    elif mode == "v":
+        insert_date()
+        system(f"vim +7 {FILE}")
+    elif mode == "o":
+        insert_date()
+        run(["am", "start", "-a", "android.intent.action.VIEW",
+             "-d", "obsidian://open?vault=files&file=note.md"])
+    else:
+        print("usage: note [x|v|o]", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
