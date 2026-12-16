@@ -31,6 +31,7 @@ export PATH="$HOME/.cargo/bin:$HOME/dots/moto/bin:$PATH"
 # ani-cli plays through the same mpv setup as the mpvv alias
 export ANI_CLI_PLAYER="mpv"
 export ANI_CLI_PLAYER_FLAGS="$mpv_flags"
+export MANPAGER='nvim +Man!'
 tmp="$PREFIX/tmp/"
 
 d() {

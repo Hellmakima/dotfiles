@@ -127,6 +127,9 @@ export VISUAL="nvim"
 # Compilation flags
 # export ARCHFLAGS="-arch $(uname -m)"
 
+# nvim for man pages
+export MANPAGER='nvim +Man!'
+
 # Set personal aliases, overriding those provided by Oh My Zsh libs,
 # plugins, and themes.
 alias b="top -o PID,%CPU,%MEM,CMDLINE"
