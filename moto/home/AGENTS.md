@@ -60,7 +60,10 @@ moto
 │   ├── n
 │   ├── note
 │   ├── noteo
+│   ├── opencode # 348MB binary, gitignored, needs ../lib/opencode/*.so
 │   └── qr
+├── lib
+│   └── opencode # libopencode-crhandler.so, RUNPATH=$ORIGIN/../lib/opencode
 └── home
     ├── .bashrc
     ├── .config

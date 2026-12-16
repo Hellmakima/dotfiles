@@ -1,4 +1,6 @@
 **/.DS_Store
+/moto/bin/opencode
+/moto/lib/
 **/yazi/vfs.toml
 **/zed/prompts
 /moto/.config/termai/config.json

@@ -104,8 +104,15 @@ set up git global configs
 clone dotfiles and stow (`stow -t ~ home` only; `moto/bin` is NOT stowed, .bashrc puts `$HOME/dots/moto/bin` on PATH)
 
 set up
-[opencode](https://github.com/Hope2333/opencode-termux/releases) <- Get the 2 .deb files
-  example the [normal](https://github.com/Hope2333/opencode-termux/releases/download/Push260928/opencode_2.0.18_aarch64.deb] and the [wrapper](https://github.com/Hope2333/opencode-termux/releases/download/Push260928/opencode-wrapper-2.0.18-3-aarch64.pkg.tar.xz)
+opencode: https://github.com/Hope2333/opencode-termux/releases <- grab opencode_<ver>_aarch64.deb (no wrapper pkg since 2.2.x, TUI lib is inside)
+  binary goes in ~/dots/moto/bin, helper .so in ~/dots/moto/lib/opencode, never in $PREFIX (bin/ is on PATH, shadows the pkg copy)
+  .so is required: binary needs libopencode-crhandler.so, RUNPATH=$ORIGIN/../lib/opencode
+  both files gitignored in ~/dots/.gitignore (348MB, github won't take it)
+  update = rerun the install below with the new version; dpkg -r opencode first if a deb copy sits in $PREFIX
+    cd $PREFIX/tmp && curl -sLO <release-url>/opencode_<ver>_aarch64.deb
+    dpkg-deb -x opencode_<ver>_aarch64.deb oc
+    install -m755 oc/data/data/com.termux/files/usr/bin/opencode ~/dots/moto/bin/opencode
+    install -m644 oc/data/data/com.termux/files/usr/lib/opencode/*.so ~/dots/moto/lib/opencode/
 [termai](https://github.com/estiaksoyeb/termai)
 copy_to_clip APK: https://github.com/Hellmakima/copy_to_clip/releases/latest
 ```sh
