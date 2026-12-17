@@ -5,6 +5,7 @@ return {
       { "<leader>e", false },
     },
     opts = {
+      explorer = { enabled = false, replace_netrw = false },
       picker = {
         sources = {
           files = { hidden = true },
