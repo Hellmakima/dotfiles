@@ -10,8 +10,8 @@ vim.keymap.set("n", "<leader><leader>", "<cmd>w<cr>", { desc = "write" })
 vim.keymap.set("n", "E", "<leader>ff", { remap = true, desc = "Find Files" })
 vim.keymap.set({"n", "v"}, "q", "<cmd>q<cr>", { desc = "quit" })
 vim.keymap.set("i", "jk", "<ESC>", { desc = "write"})
-vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "half page down + center" })
-vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "half page up + center" })
+vim.keymap.set("n", "<PageUp>", "<PageUp>zz", { desc = "page up + center" })
+vim.keymap.set("n", "<PageDown>", "<PageDown>zz", { desc = "page down + center" })
 
 local function toggle_number()
   local nr = vim.wo.number
@@ -22,7 +22,7 @@ end
 vim.keymap.set("n", "<leader>o", "o<Esc>k", { desc = "Add line below" })
 vim.keymap.set("n", "<leader>O", "O<Esc>j", { desc = "Add line above" })
 
-vim.keymap.set("n", "H", function()
+vim.keymap.set("n", "<C-d>", function()
   local word = vim.fn.expand("<cword>")
   if word == "" then
     return
@@ -34,7 +34,7 @@ vim.keymap.set("n", "H", function()
   vim.fn.feedkeys(keys, "n")
 end, { desc = "Substitute word" })
 
-vim.keymap.set("n", "F", function()
+vim.keymap.set("n", "<C-f>", function()
   local word = vim.fn.expand("<cword>")
   if word == "" then
     return

@@ -38,7 +38,7 @@ def main():
         open_editor("com.lonelycatgames.Xplore")
     elif mode == "v":
         insert_date()
-        system(f"vim +7 {FILE}")
+        system(f"vim +8 -c startinsert {FILE}")
     elif mode == "o":
         insert_date()
         run(["am", "start", "-a", "android.intent.action.VIEW",

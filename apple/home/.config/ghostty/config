@@ -23,7 +23,7 @@ keybind = super+alt+l=goto_split:right
 custom-shader = ~/.config/ghostty/shaders/cursor.glsl
 window-decoration = false
 
-# temp 
+# temp
 # keybind = cmd+alt+left=unbind
 # keybind = cmd+alt+right=unbind
 # keybind = cmd+alt+up=unbind
