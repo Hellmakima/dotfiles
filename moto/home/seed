@@ -26,6 +26,7 @@ file
 fzf
 gh
 git
+git-delta
 hexedit
 htop
 lazygit
@@ -160,10 +161,6 @@ zsh + oh-my-zsh:
   bash-only lines do not parse: bind, shopt, source <(fzf --bash). Use fzf --zsh and
     zoxide init --cmd cd zsh. palette.sh is bash-only; Ctrl-Space palette is a zle
     widget in .zshrc (^P stays history-up).
-  prompt: native 2-line, dir + git status symbols, no branch:
-    PROMPT=$'%B%F{cyan}%~%f%b $(git_prompt_status)\n%B%F{cyan}>%f%b '
-  transient prompt: set TRANSIENT_PROMPT_PROMPT / _TRANSIENT_PROMPT after PROMPT;
-    RPROMPT is the vi-mode indicator.
   remove: rm -rf ~/.oh-my-zsh ~/.zshrc ~/.zsh_history ~/.zcompdump*
     pkg uninstall zsh
 
@@ -188,17 +185,6 @@ zsh + oh-my-zsh (Termux):
     Termux; add `fpath=($PREFIX/share/zsh/site-functions $fpath)` before oh-my-zsh to use it
   - remove cleanly: rm -rf ~/.oh-my-zsh ~/.zshrc ~/.zsh_history ~/.zcompdump*
     pkg uninstall zsh zsh-completions
-  - prompt is native (no starship): 2-line,
-      PROMPT=$'%B%F{cyan}%~%f%b %F{cyan}$(git_prompt_info)%f\n%B%F{cyan}>%f%b '
-    Cost measured in a repo: native ~7ms/prompt, starship ~86ms/prompt on this
-    phone, so starship is installed but disabled (init line commented in .zshrc).
-  - transient prompt: starship has no native zsh support (issue #888), so
-    olets/zsh-transient-prompt is cloned to $ZSH_CUSTOM/plugins/transient-prompt
-    and added to plugins=() before zsh-syntax-highlighting. It is theme-agnostic:
-    set TRANSIENT_PROMPT_PROMPT / _TRANSIENT_PROMPT after the prompt is defined.
-  - RPROMPT is owned by the vi-mode indicator via TRANSIENT_PROMPT_RPROMPT.
-  - if starship is re-enabled: .config/starship.toml has [profiles] transient and
-    the four TRANSIENT_PROMPT_* vars must be assigned after `starship init`.
 
 ---
 todo:

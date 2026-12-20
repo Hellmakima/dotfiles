@@ -20,7 +20,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time Oh My Zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-# Prompt comes from starship (see bottom of this file); OMZ theme disabled.
+# Prompt mirrors starship.toml natively (see bottom); OMZ theme disabled.
 ZSH_THEME=""
 
 # Set list of themes to pick from when loading at random
@@ -214,28 +214,80 @@ bindkey '^@' __command_palette   # Ctrl-Space (^P left as history-up)
 printf '\e[5 q'
 
 # --- prompt ---
-# Native 2-line prompt, no starship. Line 1: dir + git status symbols, line 2: ">".
-# Symbols mirror the starship config: ? untracked, * modified, + staged, d deleted,
-# r renamed, x conflicted, $ stashed, + ahead, - behind.
-ZSH_THEME_GIT_PROMPT_UNTRACKED="%F{yellow}?%f"
-ZSH_THEME_GIT_PROMPT_MODIFIED="%F{yellow}*%f"
-ZSH_THEME_GIT_PROMPT_ADDED="%F{green}+%f"
-ZSH_THEME_GIT_PROMPT_DELETED="%F{red}d%f"
-ZSH_THEME_GIT_PROMPT_RENAMED="%F{magenta}r%f"
-ZSH_THEME_GIT_PROMPT_UNMERGED="%F{red}x%f"
-ZSH_THEME_GIT_PROMPT_STASHED="%F{magenta}\$%f"
-ZSH_THEME_GIT_PROMPT_AHEAD="%F{green}+%f"
-ZSH_THEME_GIT_PROMPT_BEHIND="%F{red}-%f"
-PROMPT=$'%B%F{cyan}%~%f%b $(git_prompt_status)\n%B%F{cyan}>%f%b '
+# Native zsh mirror of ~/.config/starship.toml (starship binary is not installed).
+# Glyphs use \u escapes so this file stays ASCII.
 
-# Transient prompt (olets/zsh-transient-prompt): finished lines collapse to ">".
+__starship_git() {
+  emulate -L zsh
+  local data branch ahead=0 behind=0 xy line out='' has_status=0
+  local untracked=0 conflicted=0 modified=0 staged=0 deleted=0 renamed=0
+  local -a lines
+  data=$(command git status --porcelain=v1 -b 2>/dev/null) || return 0
+  [[ -n $data ]] || return 0
+  lines=(${(f)data})
+
+  if [[ ${lines[1]} == '## '* ]]; then
+    branch=${lines[1]#\#\# }
+    branch=${branch%%...*}
+    branch=${branch%% *}
+    [[ $branch == HEAD ]] && branch=${${lines[1]##* }//[()]/}
+    if [[ ${lines[1]} == *'ahead '* ]]; then
+      ahead=${${lines[1]##*ahead }%%[,\]]*}
+      ahead=${ahead//[^0-9]/}
+    fi
+    if [[ ${lines[1]} == *'behind '* ]]; then
+      behind=${${lines[1]##*behind }%%[,\]]*}
+      behind=${behind//[^0-9]/}
+    fi
+  fi
+
+  [[ -n $branch ]] && out+=$'%{\e[3m%}%F{cyan}'"$branch"$'%f%{\e[0m%} '
+
+  for line in "${lines[@]:1}"; do
+    xy=${line[1,2]}
+    case $xy in
+      '??') untracked=1 ;;
+      'UU'|'AA'|'DD'|'DU'|'UD'|'AU'|'UA') conflicted=1 ;;
+    esac
+    [[ ${xy[1]} == [MADRC] ]] && staged=1
+    [[ ${xy[2]} == [MD] ]] && modified=1
+    [[ ${xy[1]} == 'R' ]] && renamed=1
+    [[ ${xy[1]} == 'D' || (${xy[1]} != 'D' && ${xy[2]} == 'D') ]] && deleted=1
+  done
+
+  (( untracked )) && { out+=$'%F{cyan}?%f'; has_status=1; }
+  (( conflicted )) && { out+=$'%F{cyan}\uebab%f'; has_status=1; }
+  (( modified )) && { out+=$'%F{cyan}\uea71%f'; has_status=1; }
+  (( staged )) && { out+=$'%F{cyan}+%f'; has_status=1; }
+  (( renamed )) && { out+=$'%F{cyan}r%f'; has_status=1; }
+  (( deleted )) && { out+=$'%F{cyan}d%f'; has_status=1; }
+
+  if (( ahead && behind )); then
+    out+=$'%F{cyan}\u21c5\u21e1'"$ahead"$'\u21e3'"$behind"$'%f '
+    has_status=1
+  elif (( ahead )); then
+    out+=$'%F{cyan}\u21e1'"$ahead"$'%f '
+    has_status=1
+  elif (( behind )); then
+    out+=$'%F{cyan}\u21e3'"$behind"$'%f '
+    has_status=1
+  fi
+
+  (( has_status )) || out+=$'%F{cyan}\uf00c%f '
+  print -r -- ${out% }
+}
+
+# directory: truncation_length = 2 -> %2~ renders ".../parent/child"
+PROMPT=$'%B%F{cyan}%2~%f%b $(__starship_git)\n%(?.%B%F{cyan}'$'\u276f''%f%b.%B%F{red}'$'\u2717''%f%b) '
+
+# Transient prompt (olets/zsh-transient-prompt): finished lines collapse to character.
 TRANSIENT_PROMPT_PROMPT=$PROMPT
 TRANSIENT_PROMPT_RPROMPT='$(vi_mode_prompt_info)'
-TRANSIENT_PROMPT_TRANSIENT_PROMPT=$'%F{cyan}>%f '
+TRANSIENT_PROMPT_TRANSIENT_PROMPT=$'%(?.%B%F{cyan}'$'\u276f''%f%b.%B%F{red}'$'\u2717''%f%b) '
 TRANSIENT_PROMPT_TRANSIENT_RPROMPT=''
 typeset -g TRANSIENT_PROMPT_PROMPT TRANSIENT_PROMPT_RPROMPT
 typeset -g TRANSIENT_PROMPT_TRANSIENT_PROMPT TRANSIENT_PROMPT_TRANSIENT_RPROMPT
 
-# starship (disabled, see the PROMPT line above)
+# starship stays disabled; this zsh code is the working equivalent.
 # eval "$(starship init zsh)"
 sshd
