@@ -22,7 +22,10 @@
 - **[Stylus](https://uso.kkx.one/browse/styles?search=tokyo%20night)**
   _Custom CSS frow browser wide sites_
 
-
+- YouTube Adblock
+- YouTube Speed
+### Todo
+- plugin to copy all current URLs in the browser and import it.
 
 ### Work related
 

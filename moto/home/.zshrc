@@ -100,11 +100,6 @@ plugins=(
   zsh-syntax-highlighting   # must stay last
 )
 
-# compinit disabled on purpose: no Tab completion. Saves ~45ms per shell and
-# removes the 1.2s dump-rebuild spike. Delete these two lines to get Tab back.
-compinit() { return 0 }
-compdef() { return 0 }
-
 # History size (OMZ only raises its defaults, so set before oh-my-zsh loads)
 HISTSIZE=50000
 SAVEHIST=50000
@@ -184,6 +179,7 @@ mk() {
 # Shell options
 setopt autocd
 zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]-_}={[:upper:][:lower:]_-}'
 
 # zsh-native integrations (the bash versions in ~/.bashrc do not parse here)
 eval "$(zoxide init --cmd cd zsh)"

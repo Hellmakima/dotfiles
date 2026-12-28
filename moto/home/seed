@@ -38,6 +38,7 @@ openjdk-xx
 openssh
 pv
 qemu-system-x86-64-headless
+qpdf
 rclone
 rust
 rust-analyzer
@@ -153,8 +154,8 @@ zsh + oh-my-zsh:
     zsh-syntax-highlighting (must stay LAST)
   custom clones: zsh-autosuggestions, zsh-syntax-highlighting,
     olets/zsh-transient-prompt -> $ZSH_CUSTOM/plugins/transient-prompt
-  compinit/compdef are stubbed out before oh-my-zsh: no Tab completion, saves ~45ms
-    and avoids the 1.2s zcompdump rebuild. Delete the stubs to restore Tab.
+  Tab completion enabled (compinit runs via oh-my-zsh); case-insensitive matcher-list
+    set in .zshrc.
   startup ~285ms (bash ~50ms): oh-my-zsh ~240, vivid ~36, zoxide ~31, fzf ~48,
     zsh itself 33. zsh-completions is installed but $PREFIX/share/zsh/site-functions
     is not in fpath on Termux.
@@ -174,9 +175,8 @@ zsh + oh-my-zsh (Termux):
       zsh-autosuggestions, zsh-syntax-highlighting (must be LAST in plugins=())
   - startup ~285ms on this phone (bash ~50ms). Breakdown: oh-my-zsh source ~240,
     vivid ~36, zoxide ~31, fzf ~48; zsh alone is 33.
-  - compinit is disabled on purpose (compinit/compdef stubbed out before oh-my-zsh):
-    no Tab completion. Saves ~45ms and avoids the 1.2s zcompdump rebuild spike.
-    Delete those two stub lines to get Tab back.
+  - Tab completion enabled (compinit/compdef stubs removed); case-insensitive via
+    matcher-list `m:{[:lower:][:upper:]-_}={[:upper:][:lower:]_-}'` in ~/.zshrc.
   - bash config does NOT parse in zsh: `bind`, `shopt`, `source <(fzf --bash)` all fail.
     Use `source <(fzf --zsh)` and `eval "$(zoxide init --cmd cd zsh)"`.
   - ~/.config/bash/palette.sh is bash-only; Ctrl-Space palette reimplemented as a zle
