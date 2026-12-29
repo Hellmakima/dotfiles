@@ -64,6 +64,7 @@ zsh
 cargo:
 apk2
 manga-tui --locked
+ttymap: https://github.com/Kohei-Wada/ttymap (no aarch64-linux release, source build)
 
 rclone: remote `gd` (Google Drive, scope=drive, token saved ~/.config/rclone/rclone.conf)
          shared client ides retired 2026 -> make own at rclone.org/drive#making-your-own-client-id
