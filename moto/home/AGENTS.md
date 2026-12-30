@@ -5,14 +5,14 @@ You are working on Sufiyan's phone. This is **Termux on Android (aarch64)**.
 Package manager is `pkg`/`apt` (Termux repos, glibc repo enabled). There is **no brew, no sudo, no conda**.
 The user likes minimal packages. Ask before any install you wish to make (pkg, uv etc). Anytime u make a change that is not a config file in stow (setting up gh-cli or gd) update `~/seed`. It's a manual for fresh termux install.
 All the dot files live in `~/dots`. It has dotfiles for other machines as well, do not touch those, it is used with stow and git.
-Obsidian vault located at `/storage/emulated/0/Documents/files`.
+downloads is at `/storage/emulated/0/Download/`.
 All simple scripts located in `~/dots/moto/bin`, on PATH via `.bashrc` (`export PATH="$HOME/dots/moto/bin:$PATH"`), not stowed
 
 ## This phone's setup
 
 - user likes transparent theme or tokyo-night, catppuccin
 - nvim is **LazyVim** at `~/.config/nvim` (mirrors the copy in `dotfiles/apple/home/.config/nvim/`).
-- Android storage is reachable via `~/storage/{shared,downloads,dcim,pictures,music,movies}` symlinks or directly.
+- Android storage is reachable via `/storage/emulated/0/{Downloads,DCIM,Pictures,Music,Movies,etc}` directly.
 - `termux-api` package is installed (`termux-*` / `am` tools work); extra-keys/colors configured in `~/.termux/`.
 
 ## Tooling available
@@ -25,7 +25,7 @@ All simple scripts located in `~/dots/moto/bin`, on PATH via `.bashrc` (`export 
 
 ## cargo install on this phone
 
-Heavy crates hang or take 20+ min here. Three causes, all seen with `manga-tui`:
+Heavy crates hang or take 20+ min here:
 
 1. **Crate's own release profile.** Many crates set `lto = "fat"`, `opt-level = "z"`, `codegen-units = 1`. Fat LTO on aarch64 is brutal. Override via env:
    ```bash
@@ -45,71 +45,7 @@ Also: network is usually fine (crates.io downloads fast here). Do not blame the 
 
 Background long builds with `setsid nohup ... &` so they survive the harness killing the shell.
 
-structure of `~/dots/moto/`
-
-moto
-├── .stow-local-ignore
-├── a
-├── bin
-│   ├── batt
-│   ├── blast
-│   ├── gdserve
-│   ├── ip
-│   ├── m3u8
-│   ├── manga
-│   ├── n
-│   ├── note
-│   ├── noteo
-│   ├── opencode # 348MB binary, gitignored, needs ../lib/opencode/*.so
-│   └── qr
-├── lib
-│   └── opencode # libopencode-crhandler.so, RUNPATH=$ORIGIN/../lib/opencode
-└── home
-    ├── .bashrc
-    ├── .config
-    │   ├── lazygit
-    │   │   └── config.yml
-    │   ├── mpv
-    │   ├── nvim
-    │   │   ├── .gitignore
-    │   │   ├── .neoconf.json
-    │   │   ├── init.lua
-    │   │   ├── lazy-lock.json
-    │   │   ├── lazyvim.json
-    │   │   ├── LICENSE
-    │   │   ├── lua
-    │   │   ├── README.md
-    │   │   └── stylua.toml
-    │   ├── opencode
-    │   │   ├── .gitignore
-    │   │   ├── node_modules
-    │   │   ├── opencode.jsonc
-    │   │   ├── package-lock.json
-    │   │   ├── package.json
-    │   │   └── tui.json
-    │   ├── termai
-    │   │   └── config.json
-    │   └── yazi
-    │       ├── init.lua
-    │       ├── keymap.toml
-    │       ├── package.toml
-    │       └── plugins
-    ├── .hushlogin
-    ├── .termux
-    │   ├── colors.properties
-    │   ├── font.ttf
-    │   ├── font.ttf.bak
-    │   └── termux.properties
-    ├── .tmux
-    │   └── .tmux.conf
-    ├── .tmux.conf
-    ├── .w3m
-    │   ├── config
-    │   ├── cookie
-    │   ├── history
-    │   └── keymap
-    ├── AGENTS.md
-    └── seed
+most configs sit in `~/dots/moto/`
 
 Behavior
 Analyse my question to see if it is a casual question or you need to dive deep. You can answer in one sentence for a casual question.
