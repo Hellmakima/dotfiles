@@ -1,17 +1,33 @@
 * {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  /*font-family: "JetBrainsMono Nerd Font", monospace !important;*/
-  /*animation: none !important;*/
-  transition: none !important;
+    border-radius: 0 !important;
+    box-shadow: none!important;
+    transition: none !important;
+
 }
 
-body,
-input,
-textarea,
-button,
-select,
-p, a, span, div, label, li, td, th,
-h1, h2, h3, h4, h5, h6 {
-  font-family: "JetBrainsMono Nerd Font", monospace !important;
+/* Force Chromium scrollbar dimensions */
+html, body, * {
+    scrollbar-width: auto !important;
+}
+/* Hidden by default */
+*::-webkit-scrollbar {
+    width: 2px !important;
+    height: 2px !important;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: transparent !important;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+
+/* Visible on hover */
+*:hover::-webkit-scrollbar-thumb {
+    background: #aaa !important;
+}
+
+body, input, textarea, button, select, p, a, span, div, label, li, td, th, h1, h2, h3, h4, h5, h6 {
+    font-family: "JetBrainsMono Nerd Font", monospace !important;
 }
