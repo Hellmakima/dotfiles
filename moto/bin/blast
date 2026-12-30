@@ -405,14 +405,17 @@ app.router.add_get('/files/{path:.*}', serve_file)
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='blast file browser')
     parser.add_argument('-p', '--port', type=int, default=8000, help='port (default: 8000)')
+    parser.add_argument('-b', '--bind-all', action='store_true', help='bind to 0.0.0.0 (accessible on LAN)')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error('port must be between 1 and 65535')
-    print(f'{lan_ip()}:{args.port}', flush=True)
+    host = '0.0.0.0' if args.bind_all else '127.0.0.1'
+    shown = lan_ip() if args.bind_all else '127.0.0.1'
+    print(f'{shown}:{args.port}', flush=True)
     try:
         web.run_app(
             app,
-            host='0.0.0.0',
+            host=host,
             port=args.port,
             print=None,
             access_log=None,
