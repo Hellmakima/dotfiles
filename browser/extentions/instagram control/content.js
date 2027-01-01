@@ -132,6 +132,59 @@ function scrollReel(direction) {
   }
 }
 
+// Both provided paths differ only at the feed item index:
+// section/main/div[1]/div[12]/... and .../div[13]/...
+// Wildcard that index so it matches every feed item and survives re-renders.
+const HIDE_XPATH = '//section/main/div[1]/*/div/div/div[1]/div/div/div[2]/div/div/div[2]/div/div/div/div[1]/div[2]/div[1]';
+const HIDE_STORAGE_KEY = 'igrc_hide_element';
+const savedDisplay = new WeakMap();
+let hideRetry = null;
+let elementHidden = false;
+try {
+  elementHidden = localStorage.getItem(HIDE_STORAGE_KEY) === '1';
+} catch (_) {}
+
+function applyElementHidden(hide) {
+  const result = document.evaluate(HIDE_XPATH, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+  for (let i = 0; i < result.snapshotLength; i++) {
+    const el = result.snapshotItem(i);
+    if (hide) {
+      if (!savedDisplay.has(el)) {
+        savedDisplay.set(el, el.style.getPropertyValue('display'));
+        el.style.setProperty('display', 'none', 'important');
+      }
+    } else if (savedDisplay.has(el)) {
+      const prev = savedDisplay.get(el);
+      if (prev) el.style.display = prev;
+      else el.style.removeProperty('display');
+      savedDisplay.delete(el);
+    }
+  }
+}
+
+function toggleElementHidden() {
+  elementHidden = !elementHidden;
+  try {
+    localStorage.setItem(HIDE_STORAGE_KEY, elementHidden ? '1' : '0');
+  } catch (_) {}
+  applyElementHidden(elementHidden);
+}
+
+function startHideObserver() {
+  if (!document.documentElement) return;
+  if (elementHidden) applyElementHidden(true);
+  new MutationObserver(() => {
+    if (!elementHidden || hideRetry) return;
+    hideRetry = setTimeout(() => {
+      hideRetry = null;
+      applyElementHidden(true);
+    }, 100);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+}
+
+if (document.documentElement) startHideObserver();
+else document.addEventListener('DOMContentLoaded', startHideObserver);
+
 // Keyboard mapping
 const swallowed = new Set();
 
@@ -169,6 +222,9 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'i': // play from beginning
       restartVideo();
+      break;
+    case 'u': // toggle hidden element
+      toggleElementHidden();
       break;
     default:
       return;

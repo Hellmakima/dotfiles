@@ -10,7 +10,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://www.instagram.com/reel/*"],
+      "matches": ["*://www.instagram.com/reel/*", "*://www.instagram.com/reels/*"],
       "js": ["content.js"],
       "run_at": "document_start"
     }
