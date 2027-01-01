@@ -1,6 +1,6 @@
 # Firefox instead of chrome
 https://github.com/basecamp/omarchy/discussions/2468
-to manage extentions, pkill -9 firefox, edit .mozilla/firefox/...webapps/chrome/...css
+to manage extensions, pkill -9 firefox, edit .mozilla/firefox/...webapps/chrome/...css
 
 ## omarchy
 https://github.com/basecamp/omarchy/blob/dev/install/omarchy-base.packages
@@ -27,7 +27,7 @@ winhawk
 winrar
 zed
 
-extentions
+extensions
 - ublock
 - unhook
 - clearurls
