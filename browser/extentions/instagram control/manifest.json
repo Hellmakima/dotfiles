@@ -5,15 +5,14 @@
   "description": "Control Instagram reels with keyboard shortcuts",
   "permissions": ["scripting", "activeTab"],
   "action": {
-    "default_title": "Instagram Reel Controls"
-  },
-  "background": {
-    "service_worker": "background.js"
+    "default_title": "Instagram Reel Controls",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {
       "matches": ["*://www.instagram.com/reel/*"],
-      "js": ["content.js"]
+      "js": ["content.js"],
+      "run_at": "document_start"
     }
   ]
 }

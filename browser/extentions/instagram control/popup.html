@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 260px;
+      padding: 14px 16px;
+      background: #1a1b26;
+      color: #c0caf5;
+      font: 13px/1.5 system-ui, -apple-system, sans-serif;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7aa2f7;
+      letter-spacing: .02em;
+    }
+    dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 14px;
+      align-items: center;
+    }
+    dt {
+      justify-self: start;
+      min-width: 22px;
+      padding: 2px 7px;
+      border: 1px solid #414868;
+      border-radius: 5px;
+      background: #24283b;
+      color: #e0af68;
+      font: 12px/1.4 ui-monospace, monospace;
+      text-align: center;
+      white-space: nowrap;
+    }
+    dd { margin: 0; }
+    .sep { grid-column: 1 / -1; height: 1px; background: #414868; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Instagram Reel Controls</h1>
+  <dl>
+    <dt>h</dt><dd>Seek back 5s</dd>
+    <dt>l</dt><dd>Seek forward 5s</dd>
+    <dt>j</dt><dd>Next video</dd>
+    <dt>k</dt><dd>Previous video</dd>
+    <dt>Space</dt><dd>Play / pause</dd>
+    <dt>i</dt><dd>Play from beginning</dd>
+    <dt>m</dt><dd>Mute / unmute</dd>
+    <dt>,</dt><dd>Comment</dd>
+    <dt>.</dt><dd>Like / unlike</dd>
+    <div class="sep"></div>
+    <dt>c</dt><dd>Comment</dd>
+    <dt>&larr;</dt><dd>Seek back 5s</dd>
+    <dt>&rarr;</dt><dd>Seek forward 5s</dd>
+  </dl>
+</body>
+</html>

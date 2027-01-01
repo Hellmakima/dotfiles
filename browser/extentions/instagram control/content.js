@@ -24,7 +24,7 @@ function clickVisibleComment() {
 /*
 TODO:
 
-add 
+add
 [...document.querySelectorAll('div[role="button"]')].forEach(el => {
   const rect = el.getBoundingClientRect();
   if (el.innerText.includes("Follow") && rect.top >= 0 && rect.bottom <= window.innerHeight) {
@@ -81,32 +81,106 @@ function moveVisibleVideo(seconds) {
   });
 }
 
+function getVisibleVideo() {
+  const vw = window.innerWidth || 0;
+  const vh = window.innerHeight || 0;
+  let best = null;
+  let bestArea = 0;
+  for (const video of document.querySelectorAll('video')) {
+    const rect = video.getBoundingClientRect();
+    if (rect.width < 100 || rect.height < 100) continue;
+    const style = getComputedStyle(video);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+    const visibleW = Math.max(0, Math.min(vw, rect.right) - Math.max(0, rect.left));
+    const visibleH = Math.max(0, Math.min(vh, rect.bottom) - Math.max(0, rect.top));
+    const area = visibleW * visibleH;
+    if (area > bestArea) {
+      bestArea = area;
+      best = video;
+    }
+  }
+  return best;
+}
+
+function restartVideo() {
+  const video = getVisibleVideo();
+  if (!video) return;
+  video.currentTime = 0;
+  if (video.paused) toggleReelPlay();
+}
+
+function scrollReel(direction) {
+  const videos = [...document.querySelectorAll('video')].filter(v => v.getBoundingClientRect().height > 0);
+  if (!videos.length) {
+    window.scrollBy({ top: direction * window.innerHeight * 0.85, behavior: 'smooth' });
+    return;
+  }
+  const center = window.innerHeight / 2;
+  const dist = (v) => {
+    const r = v.getBoundingClientRect();
+    return Math.abs((r.top + r.bottom) / 2 - center);
+  };
+  let current = 0;
+  for (let i = 1; i < videos.length; i++) {
+    if (dist(videos[i]) < dist(videos[current])) current = i;
+  }
+  const target = videos[current + direction];
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else {
+    window.scrollBy({ top: direction * window.innerHeight * 0.85, behavior: 'smooth' });
+  }
+}
+
 // Keyboard mapping
-document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+const swallowed = new Set();
+
+window.addEventListener('keydown', (e) => {
+  const target = e.target;
+  if (target && (target.isContentEditable || target.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]'))) return;
 
   switch (e.key.toLowerCase()) {
-    case 'l': // like/unlike
-      clickVisibleLike();
+    case 'h': // seek back 5 sec
+    case 'arrowleft':
+      moveVisibleVideo(-5);
       break;
-    case 'c': // comment
-      clickVisibleComment();
+    case 'l': // seek forward 5 sec
+    case 'arrowright':
+      moveVisibleVideo(5);
       break;
-    case 'k': // toggle caption
-      toggleVisibleCaption();
+    case 'j': // next video
+      scrollReel(1);
       break;
-    case ' ': // space → play/pause reel
-      e.preventDefault();
+    case 'k': // prev video
+      scrollReel(-1);
+      break;
+    case ' ': // play/pause reel
       toggleReelPlay();
       break;
     case 'm': // mute/unmute
       toggleAudioMute();
       break;
-    case 'arrowright': // forward 5 sec
-      moveVisibleVideo(5);
+    case ',': // comment
+    case 'c':
+      clickVisibleComment();
       break;
-    case 'arrowleft': // backward 5 sec
-      moveVisibleVideo(-5);
+    case '.': // like/unlike
+      clickVisibleLike();
       break;
+    case 'i': // play from beginning
+      restartVideo();
+      break;
+    default:
+      return;
   }
-});
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  swallowed.add(e.code);
+}, true);
+
+window.addEventListener('keyup', (e) => {
+  if (!swallowed.delete(e.code)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
