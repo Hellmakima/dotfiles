@@ -21,35 +21,6 @@ function clickVisibleComment() {
   }
 }
 
-/*
-TODO:
-
-add
-[...document.querySelectorAll('div[role="button"]')].forEach(el => {
-  const rect = el.getBoundingClientRect();
-  if (el.innerText.includes("Follow") && rect.top >= 0 && rect.bottom <= window.innerHeight) {
-    el.click();
-  }
-});
-
-*/
-
-function toggleVisibleCaption() {
-  const posts = document.querySelectorAll('div[role="button"][aria-disabled="false"]');
-  for (const post of posts) {
-    const rect = post.getBoundingClientRect();
-    if (rect.top >= 0 && rect.bottom <= window.innerHeight) {
-      const hiddenSpan = post.querySelector('span[aria-hidden="true"]');
-      if (hiddenSpan && hiddenSpan.textContent.includes("… more")) {
-        hiddenSpan.click();
-      } else {
-        post.click();
-      }
-      break;
-    }
-  }
-}
-
 function toggleReelPlay() {
   const posts = document.querySelectorAll('div[role="button"][aria-disabled="false"]');
   for (const post of posts) {
@@ -73,12 +44,9 @@ function toggleAudioMute() {
 }
 
 function moveVisibleVideo(seconds) {
-  document.querySelectorAll('video').forEach(video => {
-    const rect = video.getBoundingClientRect();
-    if (rect.top >= 0 && rect.bottom <= window.innerHeight) {
-      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
-    }
-  });
+  const video = getVisibleVideo();
+  if (!video || !Number.isFinite(video.duration)) return;
+  video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
 }
 
 function getVisibleVideo() {
