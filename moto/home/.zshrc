@@ -10,8 +10,12 @@ export ANI_CLI_PLAYER="mpv"
 mpv_flags="--vid=1 --vo=sixel --vf=fps=10 --profile=fast --framedrop=decoder+vo --hwdec=mediacodec-copy --vo-sixel-buffered=yes"
 export ANI_CLI_PLAYER_FLAGS="$mpv_flags"
 tmp="$PREFIX/tmp/"
-# vivid palette must be set before oh-my-zsh loads, or OMZ fills LS_COLORS with its own.
-export LS_COLORS="$(vivid generate molokai)"
+# vivid palette (cached to avoid spawning vivid on every shell; regen if missing or stale)
+if [[ ! -s "$HOME/.cache/zsh/ls_colors" || ~/.vivid -nt "$HOME/.cache/zsh/ls_colors" ]]; then
+  mkdir -p "$HOME/.cache/zsh"
+  vivid generate molokai >| "$HOME/.cache/zsh/ls_colors"
+fi
+export LS_COLORS="$(<"$HOME/.cache/zsh/ls_colors")"
 
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -81,32 +85,97 @@ COMPLETION_WAITING_DOTS="true"
 # Would you like to use another custom folder than $ZSH/custom?
 # ZSH_CUSTOM=/path/to/new-custom-folder
 
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
+# Oh My Zsh loader removed; plugins sourced directly below.
+
+# --- Shell & completion options (formerly OMZ lib/*.zsh) ---
+zmodload zsh/complist
+autoload -Uz colors compinit
+colors
+setopt prompt_subst
+setopt correct            # replaces ENABLE_CORRECTION=true (ai alias uses nocorrect)
+setopt interactivecomments multios long_list_jobs
+setopt auto_cd auto_pushd pushd_ignore_dups pushdminus
+export PAGER="${PAGER:-less}" LESS="${LESS:--R}"
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_space hist_verify share_history
+alias history='fc -l 1'
+
+# Directory stack shortcuts
+alias -g ...='../..'
+alias -g ....='../../..'
+alias -- -='cd -'
+alias 1='cd -1' 2='cd -2' 3='cd -3' 4='cd -4' 5='cd -5' 6='cd -6' 7='cd -7' 8='cd -8' 9='cd -9'
+alias md='mkdir -p' rd=rmdir la='ls -lAh'
+
+# Completion styles
+unsetopt menu_complete
+setopt auto_menu complete_in_word always_to_end
+zstyle ':completion:*:*:*:*:*' menu select
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]-_}={[:upper:][:lower:]_-}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' special-dirs true
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' use-cache yes
+zstyle ':completion:*' cache-path "$HOME/.cache/zsh/completions"
+autoload -U +X bashcompinit && bashcompinit
+
+# Keybindings (vi-mode plugin defines its own zle-line-init/finish with smkx/rmkx)
+autoload -U up-line-or-beginning-search down-line-or-beginning-search edit-command-line
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+zle -N edit-command-line
+bindkey -M viins '^[[A' up-line-or-beginning-search
+bindkey -M vicmd '^[[A' up-line-or-beginning-search
+bindkey -M viins '^[[B' down-line-or-beginning-search
+bindkey -M vicmd '^[[B' down-line-or-beginning-search
+[[ -n ${terminfo[khome]} ]] && bindkey -M viins "${terminfo[khome]}" beginning-of-line
+[[ -n ${terminfo[kend]} ]] && bindkey -M viins "${terminfo[kend]}" end-of-line
+[[ -n ${terminfo[kdch1]} ]] && bindkey -M viins "${terminfo[kdch1]}" delete-char
+[[ -n ${terminfo[kpp]} ]] && bindkey -M viins "${terminfo[kpp]}" up-line-or-history
+[[ -n ${terminfo[knp]} ]] && bindkey -M viins "${terminfo[knp]}" down-line-or-history
+[[ -n ${terminfo[kcbt]} ]] && bindkey -M viins "${terminfo[kcbt]}" reverse-menu-complete
+for _km in viins emacs; do
+  bindkey -M $_km '^[[1;5C' forward-word
+  bindkey -M $_km '^[[1;5D' backward-word
+  bindkey -M $_km '^[[5C' forward-word
+  bindkey -M $_km '^[[5D' backward-word
+  bindkey -M $_km '^[[3;5~' kill-word
+done
+unset _km
+bindkey ' ' magic-space
+bindkey '^X^E' edit-command-line
+
+# Auto-quote URLs / preserve bracketed paste
+for d in $fpath; do
+  if [[ -e "$d/url-quote-magic" ]]; then
+    autoload -Uz bracketed-paste-magic url-quote-magic
+    zle -N bracketed-paste bracketed-paste-magic
+    zle -N self-insert url-quote-magic
+    break
+  fi
+done
+
+# Termux clipboard integration used by vi-mode yank/put
+function clipcopy() { cat "${1:-/dev/stdin}" | termux-clipboard-set; }
+function clippaste() { termux-clipboard-get; }
+
+# Completion init before plugins (-C skips security audit; rebuild dump explicitly when adding completions)
+fpath=("$ZSH/plugins/extract" $fpath)
+compinit -C -i -d "$HOME/.zcompdump-${HOST%%.*}-${ZSH_VERSION}"
+
+# --- Plugins (in the order OMZ used to load them) ---
 VI_MODE_SET_CURSOR=true   # block cursor in normal mode, bar in insert
 MODE_INDICATOR="%F{yellow}-- NORMAL --%f"
 
-plugins=(
-  vi-mode
-  git
-  extract
-  colored-man-pages
-  history-substring-search
-  zsh-autosuggestions
-  transient-prompt
-  zsh-syntax-highlighting   # must stay last
-)
-
-# History size (OMZ only raises its defaults, so set before oh-my-zsh loads)
-HISTSIZE=50000
-SAVEHIST=50000
-
-# vivid palette already exported above.
-
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/plugins/vi-mode/vi-mode.plugin.zsh"
+source "$ZSH/plugins/extract/extract.plugin.zsh"
+source "$ZSH/plugins/colored-man-pages/colored-man-pages.plugin.zsh"
+source "$ZSH/plugins/history-substring-search/history-substring-search.plugin.zsh"
+source "$ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh"
+source "$ZSH/custom/plugins/transient-prompt/transient-prompt.plugin.zsh"
+source "$ZSH/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh"  # must stay last
 
 # User configuration
 
@@ -127,9 +196,11 @@ export MANPAGER='nvim +Man!'
 
 # Set personal aliases, overriding those provided by Oh My Zsh libs,
 # plugins, and themes.
+alias ai="nocorrect ai"
 alias b="top -o PID,%CPU,%MEM,CMDLINE"
 alias c="clear"
 alias ff="fastfetch"
+alias files="cd /storage/emulated/0/Documents/files/"
 alias g="lazygit"
 alias l="eza -l --icons --git --no-user --group-directories-first"
 alias ll="eza -la --icons --git --group-directories-first"
@@ -143,6 +214,7 @@ alias pks="pkg search"
 alias pku="pkg uninstall"
 alias r="source ~/.zshrc"
 alias rc="v ~/.zshrc"
+alias seed="v ~/seed"
 alias t="tmux attach &> /dev/null || tmux"
 alias tl="tldr"
 alias uu="pkg update && pkg upgrade"
@@ -157,7 +229,7 @@ d() {
   cd -- "$(cat "$tmp/cwd-file")"
 }
 
-unalias gd 2>/dev/null   # OMZ git plugin owns `gd` = git diff
+unalias gd 2>/dev/null   # make sure `gd` is the function below, not an alias
 gd() {
   local gs="gdserve"
   if ! command -v "$gs" >/dev/null; then
@@ -181,9 +253,11 @@ setopt autocd
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]-_}={[:upper:][:lower:]_-}'
 
-# zsh-native integrations (the bash versions in ~/.bashrc do not parse here)
-eval "$(zoxide init --cmd cd zsh)"
-source <(fzf --zsh)
+# zsh-native integrations (cached init scripts; auto-regenerated if missing)
+[[ -s "$HOME/.cache/zsh/zoxide.zsh" ]] || zoxide init --cmd cd zsh >| "$HOME/.cache/zsh/zoxide.zsh"
+source "$HOME/.cache/zsh/zoxide.zsh"
+[[ -s "$HOME/.cache/zsh/fzf.zsh" ]] || fzf --zsh >| "$HOME/.cache/zsh/fzf.zsh"
+source "$HOME/.cache/zsh/fzf.zsh" 2>/dev/null   # suppress fzf's harmless zsh 5.9.3 "can't change option: zle" warning
 
 # Ctrl-P command palette, zsh port of ~/.config/bash/palette.sh
 __command_palette() {
